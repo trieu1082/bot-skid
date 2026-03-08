@@ -1,5 +1,5 @@
 import express from "express"
-import { Client, GatewayIntentBits } from "discord.js"
+import { Client, GatewayIntentBits, REST, Routes } from "discord.js"
 import multer from "multer"
 
 const app = express()
@@ -9,9 +9,48 @@ const client = new Client({
  intents: [GatewayIntentBits.Guilds]
 })
 
-client.once("ready", () => {
+/* ---------------- SLASH COMMAND ---------------- */
+
+const commands = [
+{
+ name: "skid",
+ description: "edit lua file",
+ options: [
+  {
+   name: "file",
+   description: "upload lua file",
+   type: 11,
+   required: true
+  }
+ ]
+}
+]
+
+const rest = new REST({ version: "10" }).setToken(process.env.TOKEN)
+
+async function deployCommands() {
+ try {
+
+  await rest.put(
+   Routes.applicationCommands(process.env.CLIENT_ID),
+   { body: commands }
+  )
+
+  console.log("Slash command deployed")
+
+ } catch (err) {
+  console.log(err)
+ }
+}
+
+/* ---------------- BOT READY ---------------- */
+
+client.once("ready", async () => {
  console.log("Bot ready")
+ await deployCommands()
 })
+
+/* ---------------- COMMAND HANDLER ---------------- */
 
 client.on("interactionCreate", async interaction => {
 
@@ -45,7 +84,11 @@ client.on("interactionCreate", async interaction => {
 
 })
 
+/* ---------------- LOGIN ---------------- */
+
 client.login(process.env.TOKEN)
+
+/* ---------------- WEB SERVER (RENDER) ---------------- */
 
 app.get("/", (req,res)=>{
  res.send("bot alive")
